@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map View - MessMate</title>
+    <meta name="description" content="Find messes near you in Pune on an interactive map with live availability status.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .map-wrapper {
+            position: relative;
+            height: calc(100vh - 75px);
+            /* Full height minus navbar */
+            width: 100%;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Custom Popup Styling */
+        .leaflet-popup-content-wrapper {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: var(--text-primary);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--card-radius);
+            box-shadow: var(--shadow);
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .leaflet-popup-tip {
+            background: var(--surface);
+        }
+
+        .custom-popup {
+            padding: 0;
+            margin: 0;
+            width: 200px;
+        }
+
+        .custom-popup img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .custom-popup .content {
+            padding: 1rem;
+        }
+
+        .custom-popup h4 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        .custom-popup p {
+            margin: 0 0 0.5rem 0;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .custom-popup .badge {
+            font-size: 0.6rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .custom-popup .btn {
+            font-size: 0.8rem;
+            padding: 0.3rem 0.6rem;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        /* Disable automatic footer on this page to emphasize map */
+        body {
+            padding-bottom: 0;
+        }
+
+        footer {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar glass">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">🍽️</span> <span class='brand-text'>MessMate</span>
+        </a>
+        <button class="hamburger" id="hamburger">☰</button>
+        <ul class="nav-links" id="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="messes.html">Mess List</a></li>
+            <li><a href="menu.html">Today's Menu</a></li>
+            <li><a href="map.html" class="active">Map</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="login.html" class="btn btn-secondary" style="margin-left: 1rem;">Login</a></li>
+            <li>
+                <button id="theme-toggle" class="btn btn-secondary" onclick="toggleTheme()"
+                    style="padding: 0.5rem; border-radius: 50%;">🌙</button>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="map-wrapper animate-fade-in">
+        <div id="map"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- App utilities (theme, navbar, badge helper) -->
+    <script src="assets/js/app.js"></script>
+
+    <!-- Firebase modular data loading -->
+    <script type="module">
+        import { getMesses } from './assets/js/data.js';
+
+        // Initialize map centered on Pune
+        const map = L.map('map').setView([18.5204, 73.8567], 12);
+
+        // Set up the OSM layer
+        const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Handle dark mode tiles (using a CSS filter trick on the tiles)
+        function updateMapTheme() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const mapTiles = document.querySelector('.leaflet-tile-pane');
+            if (mapTiles) {
+                if (isDark) {
+                    mapTiles.style.filter = 'invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%)';
+                } else {
+                    mapTiles.style.filter = 'none';
+                }
+            }
+        }
+
+        // Run initially
+        updateMapTheme();
+
+        // Hook into theme toggle
+        const originalToggle = window.toggleTheme;
+        window.toggleTheme = function () {
+            originalToggle();
+            updateMapTheme();
+        };
+
+        // Fetch from Firestore + defaults
+        const allMesses = await getMesses();
+
+        // Add markers
+        allMesses.forEach(mess => {
+            const badgeClass = getAvailabilityBadgeClass(mess.availability);
+
+            const popupContent = `
+                <div class="custom-popup">
+                    <img src="${mess.image}" alt="${mess.name}">
+                    <div class="content">
+                        <h4>${mess.name}</h4>
+                        <span class="badge ${badgeClass}">${mess.availability}</span>
+                        <p>📍 ${mess.location}</p>
+                        <p>⭐ ${mess.rating}</p>
+                        <a href="menu.html?id=${mess.id}" class="btn btn-primary">View Details</a>
+                    </div>
+                </div>
+            `;
+
+            const marker = L.marker([mess.lat, mess.lng]).addTo(map);
+            marker.bindPopup(popupContent);
+        });
+    </script>
+</body>
+
+</html>

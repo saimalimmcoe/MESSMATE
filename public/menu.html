@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Today's Menu - MessMate</title>
+    <meta name="description" content="Check out today's special lunch and dinner menus from all messes across Pune.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .menu-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .menu-card {
+            background: var(--surface);
+            border-radius: var(--card-radius);
+            margin-bottom: 2rem;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow);
+        }
+
+        .menu-header {
+            padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        [data-theme="light"] .menu-header {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .menu-content {
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 600px) {
+            .menu-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .meal-section h4 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .meal-items {
+            list-style: none;
+        }
+
+        .meal-items li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--glass-border);
+            color: var(--text-primary);
+        }
+
+        .meal-items li:last-child {
+            border-bottom: none;
+        }
+
+        .highlight-special {
+            background: linear-gradient(45deg, rgba(249, 115, 22, 0.1), rgba(234, 179, 8, 0.1));
+            border: 1px solid var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar glass">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">🍽️</span> <span class='brand-text'>MessMate</span>
+        </a>
+        <button class="hamburger" id="hamburger">☰</button>
+        <ul class="nav-links" id="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="messes.html">Mess List</a></li>
+            <li><a href="menu.html" class="active">Today's Menu</a></li>
+            <li><a href="map.html">Map</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="login.html" class="btn btn-secondary" style="margin-left: 1rem;">Login</a></li>
+            <li>
+                <button id="theme-toggle" class="btn btn-secondary" onclick="toggleTheme()"
+                    style="padding: 0.5rem; border-radius: 50%;">🌙</button>
+            </li>
+        </ul>
+    </nav>
+
+    <main class="container animate-fade-in" style="padding-top: 3rem;">
+        <h1 style="text-align: center; font-size: 2.5rem; margin-bottom: 1rem;">Today's <span
+                class="text-gradient">Special Menus</span></h1>
+        <p style="text-align: center; color: var(--text-secondary); margin-bottom: 3rem; font-size: 1.1rem;">Check out
+            what's cooking right now across Pune.</p>
+
+        <div class="menu-container" id="menuContainer">
+            <!-- Dynamically populated -->
+        </div>
+    </main>
+
+    <footer style="text-align: center; padding: 2rem; border-top: 1px solid var(--glass-border); margin-top: auto;">
+        <p class="text-gradient" style="font-weight: 600;">© 2026 MessMate. Enhancing Campus Life.</p>
+    </footer>
+
+    <!-- App utilities (theme, navbar, badge helper) -->
+    <script src="assets/js/app.js"></script>
+
+    <!-- Firebase modular data loading -->
+    <script type="module">
+        import { getMesses } from './assets/js/data.js';
+        import { submitRating, getRatingsForMess } from './firebase.js';
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetId = urlParams.get('id');
+        const container = document.getElementById('menuContainer');
+
+        // Show loading state
+        container.innerHTML = '<div style="text-align:center; padding:3rem; color: var(--text-secondary);">Loading menus from database...</div>';
+
+        // Fetch from Firestore + defaults
+        const allMesses = await getMesses();
+
+        // Reorder so that the requested mess is first
+        let displayMesses = [...allMesses];
+        if (targetId) {
+            const targetIndex = displayMesses.findIndex(m => m.id === targetId);
+            if (targetIndex !== -1) {
+                const targetMess = displayMesses.splice(targetIndex, 1)[0];
+                displayMesses.unshift(targetMess);
+            }
+        }
+
+        container.innerHTML = displayMesses.map((mess, index) => {
+            const badgeClass = getAvailabilityBadgeClass(mess.availability);
+            const isTarget = mess.id === targetId;
+            const avg = mess.ratingAvg !== undefined ? mess.ratingAvg : (mess.rating || 0);
+            const count = mess.ratingCount !== undefined ? mess.ratingCount : 0;
+            const escapedName = (mess.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+            // Convert CSV menu strings into lists
+            const lunchItems = mess.lunch.split(',').map(item => item.trim());
+            const dinnerItems = mess.dinner.split(',').map(item => item.trim());
+
+            return `
+                <div class="menu-card ${isTarget ? 'highlight-special' : ''} animate-fade-in" style="animation-delay: ${index * 0.1}s" data-mess-name="${mess.name}">
+                    <div class="menu-header">
+                        <div>
+                            <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">${mess.name}</h3>
+                            <div style="color: var(--text-secondary); font-size: 0.9rem;">📍 ${mess.location}</div>
+                        </div>
+                        <span class="badge ${badgeClass}" style="font-size: 0.9rem;">${mess.availability}</span>
+                    </div>
+                    <div class="menu-rating-row" data-mess-rating="${mess.name}">
+                        <div class="rating-display">
+                            ${window.renderStars(avg)}
+                            <span class="rating-avg">${avg > 0 ? avg.toFixed(1) : '—'}/5</span>
+                            <span class="rating-count">(${count} ${count === 1 ? 'rating' : 'ratings'})</span>
+                        </div>
+                        <button class="rate-btn" onclick="openRatingModal('${escapedName}')">⭐ Rate this mess</button>
+                    </div>
+                    <div class="menu-content">
+                        <div class="meal-section">
+                            <h4>☀️ Lunch Menu</h4>
+                            <ul class="meal-items">
+                                ${lunchItems.map((item, i) => `
+                                    <li>${i === 0 ? `<span class="badge badge-available" style="padding: 0.1rem 0.4rem; font-size: 0.6rem;">Special</span> ` : ''}${item}</li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                        <div class="meal-section">
+                            <h4>🌙 Dinner Menu</h4>
+                            <ul class="meal-items">
+                                ${dinnerItems.map((item, i) => `
+                                    <li>${i === 1 ? `<span class="badge badge-limited" style="padding: 0.1rem 0.4rem; font-size: 0.6rem;">Hot</span> ` : ''}${item}</li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // ⭐ Rating submission handler
+        document.addEventListener('messmate-rating-submit', async (e) => {
+            const { messName, rating } = e.detail;
+            const submitBtn = document.getElementById('ratingSubmitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            const result = await submitRating(messName, rating);
+
+            if (result.success) {
+                const ratings = await getRatingsForMess(messName);
+                const total = ratings.reduce((sum, r) => sum + r.rating, 0);
+                const avg = Math.round((total / ratings.length) * 10) / 10;
+
+                window.updateCardRating(messName, avg, ratings.length);
+                window.closeRatingModal();
+                window.showRatingToast('⭐ Rating submitted successfully!');
+            } else {
+                window.showRatingToast('Failed to submit rating. Try again.', true);
+            }
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Rating';
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - MessMate</title>
+    <meta name="description" content="MessMate admin dashboard — manage mess listings, menus, and availability status.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .admin-layout {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .admin-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .admin-panel {
+            padding: 2rem;
+            border-radius: var(--card-radius);
+            position: sticky;
+            top: 100px;
+        }
+
+        .data-table-container {
+            border-radius: var(--card-radius);
+            overflow-x: auto;
+            padding: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        th {
+            color: var(--text-secondary);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        td {
+            color: var(--text-primary);
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0.5rem;
+        }
+
+        .action-btn:hover {
+            color: var(--primary-hover);
+        }
+
+        #logoutBtn {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar glass">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">🍽️</span> <span class='brand-text'>MessMate</span>
+        </a>
+        <button class="hamburger" id="hamburger">☰</button>
+        <ul class="nav-links" id="nav-links">
+            <li><a href="index.html">View Site</a></li>
+            <li>
+                <button id="theme-toggle" class="btn btn-secondary" onclick="toggleTheme()"
+                    style="padding: 0.5rem; border-radius: 50%;">🌙</button>
+            </li>
+        </ul>
+    </nav>
+
+    <main class="container animate-fade-in" style="padding-top: 3rem; position: relative;">
+        <button id="logoutBtn" class="btn btn-secondary">Logout</button>
+
+        <h1 style="font-size: 2.5rem; margin-bottom: 2rem;">Admin <span class="text-gradient">Dashboard</span></h1>
+
+        <div class="admin-layout">
+            <!-- Edit Form -->
+            <div class="admin-panel glass">
+                <h3 id="formTitle" style="margin-bottom: 1.5rem;">Add New Mess</h3>
+                <form id="adminForm">
+                    <input type="hidden" id="messId">
+
+                    <div class="form-group">
+                        <label>Mess Name</label>
+                        <input type="text" id="name" class="form-control" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Location</label>
+                        <input type="text" id="location" class="form-control" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Availability Status</label>
+                        <select id="availability" class="form-control" required>
+                            <option value="Available">Available</option>
+                            <option value="Limited">Limited</option>
+                            <option value="Sold Out">Sold Out</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Lunch Menu (comma separated)</label>
+                        <textarea id="lunch" class="form-control" rows="3" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Dinner Menu (comma separated)</label>
+                        <textarea id="dinner" class="form-control" rows="3" required></textarea>
+                    </div>
+
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary" style="flex: 1;">Save Entry</button>
+                        <button type="button" id="cancelBtn" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Data Table -->
+            <div class="data-table-container glass">
+                <h3>Current Listings</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableBody">
+                        <!-- Populated by Firebase data -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- App utilities (theme, navbar) — regular script, loads first -->
+    <script src="assets/js/app.js"></script>
+
+    <!-- Admin module (ES Module) — ALL admin logic in one place -->
+    <script type="module" src="assets/js/admin.js"></script>
+</body>
+
+</html>

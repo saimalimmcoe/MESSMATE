@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mess List - MessMate</title>
+    <meta name="description" content="Browse and filter all messes in Pune. Search by name, location, type, and availability.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        .filter-bar {
+            background: var(--surface);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-bar select,
+        .filter-bar input {
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.1);
+            color: var(--text-primary);
+            font-family: inherit;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        [data-theme="light"] .filter-bar select,
+        [data-theme="light"] .filter-bar input {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .filter-bar select:focus,
+        .filter-bar input:focus {
+            outline: 2px solid var(--primary);
+        }
+
+        .messes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .no-results {
+            text-align: center;
+            grid-column: 1 / -1;
+            padding: 4rem 2rem;
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            background: var(--surface);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar glass">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">🍽️</span> <span class='brand-text'>MessMate</span>
+        </a>
+        <button class="hamburger" id="hamburger">☰</button>
+        <ul class="nav-links" id="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="messes.html" class="active">Mess List</a></li>
+            <li><a href="menu.html">Today's Menu</a></li>
+            <li><a href="map.html">Map</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="login.html" class="btn btn-secondary" style="margin-left: 1rem;">Login</a></li>
+            <li>
+                <button id="theme-toggle" class="btn btn-secondary" onclick="toggleTheme()"
+                    style="padding: 0.5rem; border-radius: 50%;">🌙</button>
+            </li>
+        </ul>
+    </nav>
+
+    <main class="container animate-fade-in" style="padding-top: 3rem;">
+        <h1 style="font-size: 2.5rem; margin-bottom: 2rem;">Explore <span class="text-gradient">All Messes</span> in
+            Pune</h1>
+
+        <div class="filter-bar glass">
+            <input type="text" id="searchInput" placeholder="Search messes or food..." oninput="filterMesses()">
+
+            <select id="locationFilter" onchange="filterMesses()">
+                <option value="">All Locations</option>
+                <option value="Kothrud">Kothrud</option>
+                <option value="Viman Nagar">Viman Nagar</option>
+                <option value="Hinjewadi">Hinjewadi</option>
+                <option value="Katraj">Katraj</option>
+                <option value="Deccan Gymkhana">Deccan Gymkhana</option>
+            </select>
+
+            <select id="typeFilter" onchange="filterMesses()">
+                <option value="">All Types (Veg/Non-Veg)</option>
+                <option value="Veg">Veg Only</option>
+                <option value="Non-Veg">Non-Veg</option>
+            </select>
+
+            <select id="availabilityFilter" onchange="filterMesses()">
+                <option value="">All Statuses</option>
+                <option value="Available">Available</option>
+                <option value="Limited">Limited</option>
+                <option value="Sold Out">Sold Out</option>
+            </select>
+
+            <button class="btn btn-secondary" onclick="resetFilters()">Reset</button>
+        </div>
+
+        <div class="messes-grid" id="messesGrid">
+            <!-- Dynamically populated -->
+        </div>
+    </main>
+
+    <footer style="text-align: center; padding: 2rem; border-top: 1px solid var(--glass-border); margin-top: auto;">
+        <p class="text-gradient" style="font-weight: 600;">© 2026 MessMate. Enhancing Campus Life.</p>
+    </footer>
+
+    <!-- App utilities (theme, navbar, card renderer) -->
+    <script src="assets/js/app.js"></script>
+
+    <!-- Firebase modular data loading -->
+    <script type="module">
+        import { getMesses } from './assets/js/data.js';
+        import { submitRating, getRatingsForMess } from './firebase.js';
+
+        // Cache for loaded messes so filtering is instant after first load
+        let cachedMesses = [];
+
+        // Show loading state
+        const grid = document.getElementById('messesGrid');
+        grid.innerHTML = '<div class="no-results">Loading messes from database...</div>';
+
+        // Fetch from Firestore + defaults
+        cachedMesses = await getMesses();
+
+        // Populate location filter dynamically from all messes
+        function populateLocationFilter(messes) {
+            const select = document.getElementById('locationFilter');
+            const locations = [...new Set(messes.map(m => m.location).filter(Boolean))].sort();
+            select.innerHTML = '<option value="">All Locations</option>' +
+                locations.map(loc => `<option value="${loc}">${loc}</option>`).join('');
+        }
+
+        populateLocationFilter(cachedMesses);
+
+        // Expose filter functions globally for onclick handlers
+        window.filterMesses = function () {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const location = document.getElementById('locationFilter').value;
+            const typeValue = document.getElementById('typeFilter').value;
+            const availabilityValue = document.getElementById('availabilityFilter').value;
+
+            const filtered = cachedMesses.filter(mess => {
+                const matchesSearch = mess.name.toLowerCase().includes(searchTerm) ||
+                    mess.lunch.toLowerCase().includes(searchTerm) ||
+                    mess.dinner.toLowerCase().includes(searchTerm);
+                const matchesLoc = location === "" || mess.location === location;
+                const matchesType = typeValue === "" || mess.type.includes(typeValue);
+                const matchesAvail = availabilityValue === "" || mess.availability === availabilityValue;
+
+                return matchesSearch && matchesLoc && matchesType && matchesAvail;
+            });
+
+            const grid = document.getElementById('messesGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div class="no-results">No messes found matching your criteria. Try adjusting the filters.</div>';
+            } else {
+                grid.innerHTML = filtered.map(createMessCardHTML).join('');
+            }
+        };
+
+        window.resetFilters = function () {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('locationFilter').value = '';
+            document.getElementById('typeFilter').value = '';
+            document.getElementById('availabilityFilter').value = '';
+
+            // Clear URL params
+            window.history.replaceState({}, document.title, window.location.pathname);
+            window.filterMesses();
+        };
+
+        // Check for URL parameters from homepage search
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialLoc = urlParams.get('loc');
+        const initialQ = urlParams.get('q');
+
+        if (initialLoc) document.getElementById('locationFilter').value = initialLoc;
+        if (initialQ) document.getElementById('searchInput').value = initialQ;
+
+        window.filterMesses();
+
+        // ⭐ Rating submission handler
+        document.addEventListener('messmate-rating-submit', async (e) => {
+            const { messName, rating } = e.detail;
+            const submitBtn = document.getElementById('ratingSubmitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            const result = await submitRating(messName, rating);
+
+            if (result.success) {
+                // Refresh ratings for this mess
+                const ratings = await getRatingsForMess(messName);
+                const total = ratings.reduce((sum, r) => sum + r.rating, 0);
+                const avg = Math.round((total / ratings.length) * 10) / 10;
+
+                // Update cached mess data
+                const mess = cachedMesses.find(m => m.name === messName);
+                if (mess) {
+                    mess.ratingAvg = avg;
+                    mess.ratingCount = ratings.length;
+                }
+
+                window.updateCardRating(messName, avg, ratings.length);
+                window.closeRatingModal();
+                window.showRatingToast('⭐ Rating submitted successfully!');
+            } else {
+                window.showRatingToast('Failed to submit rating. Try again.', true);
+            }
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Rating';
+        });
+    </script>
+</body>
+
+</html>

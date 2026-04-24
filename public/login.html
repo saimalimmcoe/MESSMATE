@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - MessMate</title>
+    <meta name="description" content="Login or register for MessMate admin access to manage mess listings and menus.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <style>
+        .login-container {
+            max-width: 440px;
+            margin: 4rem auto;
+            padding: 2.5rem;
+            border-radius: var(--card-radius);
+        }
+
+        .auth-title {
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+        }
+
+        .error-msg,
+        .success-msg {
+            font-size: 0.9rem;
+            margin-top: 1rem;
+            display: none;
+            text-align: center;
+            padding: 0.5rem;
+            border-radius: 8px;
+        }
+
+        .error-msg {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid rgba(255, 107, 107, 0.2);
+        }
+
+        .success-msg {
+            color: #51cf66;
+            background: rgba(81, 207, 102, 0.1);
+            border: 1px solid rgba(81, 207, 102, 0.2);
+        }
+
+        /* Toggle between Login / Register */
+        .auth-toggle {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .auth-toggle a {
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: underline;
+            transition: color 0.2s;
+        }
+
+        .auth-toggle a:hover {
+            color: var(--primary-hover);
+        }
+
+        /* Register extra field */
+        .register-field {
+            display: none;
+        }
+
+        .register-field.show {
+            display: block;
+        }
+
+        /* Tab buttons */
+        .auth-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 2rem;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .auth-tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .auth-tab:not(.active):hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar glass">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">🍽️</span>
+            <span class='brand-text'>MessMate</span>
+        </a>
+
+        <button class="hamburger" id="hamburger">☰</button>
+
+        <ul class="nav-links" id="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="messes.html">Mess List</a></li>
+            <li><a href="menu.html">Today's Menu</a></li>
+            <li><a href="map.html">Map</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="login.html" class="active btn btn-secondary" style="margin-left: 1rem;">Login</a></li>
+            <li>
+                <button id="theme-toggle" class="btn btn-secondary" onclick="toggleTheme()"
+                    style="padding: 0.5rem; border-radius: 50%;">🌙</button>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Main -->
+    <main class="container animate-fade-in">
+        <div class="login-container glass">
+
+            <!-- Tab Switcher -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="loginTab" onclick="switchTab('login')">Login</button>
+                <button class="auth-tab" id="registerTab" onclick="switchTab('register')">Register</button>
+            </div>
+
+            <h2 class="auth-title" id="authTitle">
+                <span class="text-gradient">Login</span>
+            </h2>
+
+            <form id="authForm">
+                <!-- Name field (Register only) -->
+                <div class="form-group register-field" id="nameField">
+                    <label>Full Name</label>
+                    <input type="text" id="name" class="form-control" placeholder="Your Name">
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" class="form-control" placeholder="you@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" class="form-control" placeholder="••••••••" required
+                        minlength="6">
+                </div>
+
+                <!-- Confirm Password (Register only) -->
+                <div class="form-group register-field" id="confirmField">
+                    <label>Confirm Password</label>
+                    <input type="password" id="confirmPassword" class="form-control" placeholder="••••••••"
+                        minlength="6">
+                </div>
+
+                <div id="errorMsg" class="error-msg"></div>
+                <div id="successMsg" class="success-msg"></div>
+
+                <button type="submit" id="authBtn" class="btn btn-primary" style="width: 100%; padding: 0.75rem;">
+                    Login
+                </button>
+            </form>
+
+            <div class="auth-toggle" id="authToggle">
+                Don't have an account? <a onclick="switchTab('register')">Register here</a>
+            </div>
+        </div>
+    </main>
+
+    <!-- App utilities (theme, navbar) -->
+    <script src="assets/js/app.js"></script>
+
+    <!-- Firebase Auth via ES Module -->
+    <script type="module">
+        import { loginAdmin, registerUser } from './firebase.js';
+
+        let currentMode = 'login';
+
+        // Expose switchTab globally for onclick handlers
+        window.switchTab = function (mode) {
+            currentMode = mode;
+            const registerFields = document.querySelectorAll('.register-field');
+            const authTitle = document.getElementById('authTitle');
+            const authBtn = document.getElementById('authBtn');
+            const authToggle = document.getElementById('authToggle');
+            const loginTab = document.getElementById('loginTab');
+            const registerTab = document.getElementById('registerTab');
+            const errorMsg = document.getElementById('errorMsg');
+            const successMsg = document.getElementById('successMsg');
+
+            // Clear messages
+            errorMsg.style.display = 'none';
+            successMsg.style.display = 'none';
+
+            if (mode === 'register') {
+                registerFields.forEach(f => f.classList.add('show'));
+                authTitle.innerHTML = '<span class="text-gradient">Register</span>';
+                authBtn.textContent = 'Create Account';
+                authToggle.innerHTML = 'Already have an account? <a onclick="switchTab(\'login\')">Login here</a>';
+                loginTab.classList.remove('active');
+                registerTab.classList.add('active');
+            } else {
+                registerFields.forEach(f => f.classList.remove('show'));
+                authTitle.innerHTML = '<span class="text-gradient">Login</span>';
+                authBtn.textContent = 'Login';
+                authToggle.innerHTML = 'Don\'t have an account? <a onclick="switchTab(\'register\')">Register here</a>';
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+            }
+        };
+
+        document.getElementById("authForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+            const errorMsg = document.getElementById("errorMsg");
+            const successMsg = document.getElementById("successMsg");
+
+            // Reset messages
+            errorMsg.style.display = 'none';
+            successMsg.style.display = 'none';
+
+            if (currentMode === 'register') {
+                // --- REGISTER ---
+                const confirmPassword = document.getElementById("confirmPassword").value;
+                const name = document.getElementById("name").value.trim();
+
+                if (password !== confirmPassword) {
+                    errorMsg.innerText = "Passwords do not match!";
+                    errorMsg.style.display = "block";
+                    return;
+                }
+
+                try {
+                    await registerUser(email, password, name);
+                } catch (error) {
+                    errorMsg.innerText = error.message;
+                    errorMsg.style.display = "block";
+                }
+
+            } else {
+                // --- LOGIN ---
+                try {
+                    await loginAdmin(email, password);
+                } catch (error) {
+                    errorMsg.innerText = "Login Failed: " + error.message;
+                    errorMsg.style.display = "block";
+                }
+            }
+        });
+    </script>
+
+</body>
+
+</html>

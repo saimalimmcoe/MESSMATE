@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MessMate - Discover Mess Menus Near You</title>
+    <meta name="description" content="Find the best daily meals in Pune. Check live availability, explore menus, and find your perfect dining spot on our interactive map.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <style>
+        /* Homepage specific styles */
+        .hero {
+            min-height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+            position: relative;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: 10%;
+            width: 300px;
+            height: 300px;
+            background: var(--primary);
+            filter: blur(150px);
+            opacity: 0.3;
+            z-index: 0;
+            border-radius: 50%;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            bottom: 10%;
+            right: 10%;
+            width: 400px;
+            height: 400px;
+            background: var(--success);
+            filter: blur(150px);
+            opacity: 0.2;
+            z-index: 0;
+            border-radius: 50%;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 5vw, 4.5rem);
+            margin-bottom: 1.5rem;
+            font-weight: 800;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            margin-bottom: 2.5rem;
+        }
+
+        .search-container {
+            display: flex;
+            gap: 1rem;
+            background: var(--surface);
+            padding: 1rem;
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow);
+            flex-wrap: wrap;
+        }
+
+        .search-container select,
+        .search-container input {
+            flex: 1;
+            min-width: 150px;
+            padding: 1rem;
+            border: none;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 1rem;
+        }
+
+        [data-theme="light"] .search-container select,
+        [data-theme="light"] .search-container input {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .search-container select:focus,
+        .search-container input:focus {
+            outline: 2px solid var(--primary);
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .featured-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar glass">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">🍽️</span> <span class='brand-text'>MessMate</span>
+        </a>
+        <button class="hamburger" id="hamburger">☰</button>
+        <ul class="nav-links" id="nav-links">
+            <li><a href="index.html" class="active">Home</a></li>
+            <li><a href="messes.html">Mess List</a></li>
+            <li><a href="menu.html">Today's Menu</a></li>
+            <li><a href="map.html">Map</a></li>
+            <li><a href="contact.html">Contact</a></li>
+            <li><a href="login.html" class="btn btn-secondary" style="margin-left: 1rem;">Login</a></li>
+            <li>
+                <button id="theme-toggle" class="btn btn-secondary" onclick="toggleTheme()"
+                    style="padding: 0.5rem; border-radius: 50%;">🌙</button>
+            </li>
+        </ul>
+    </nav>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-content animate-fade-in">
+                <h1>Discover <span class="text-gradient">Mess Menus</span> Near You Instantly</h1>
+                <p>Find the best daily meals in Pune. Check live availability, explore menus, and find your perfect
+                    dining spot on our interactive map.</p>
+
+                <div class="search-container">
+                    <select id="heroLocation">
+                        <option value="">All Locations in Pune</option>
+                        <option value="Kothrud">Kothrud</option>
+                        <option value="Viman Nagar">Viman Nagar</option>
+                        <option value="Hinjewadi">Hinjewadi</option>
+                        <option value="Katraj">Katraj</option>
+                        <option value="Deccan Gymkhana">Deccan Gymkhana</option>
+                    </select>
+                    <input type="text" id="heroSearch" placeholder="Search by mess name or food...">
+                    <button class="btn btn-primary" onclick="searchMesses()"
+                        style="min-width: 120px; font-size:1.1rem;">Search</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Featured Messes Section -->
+        <section class="container" style="padding-bottom: 5rem;">
+            <h2 class="section-title">Featured Messes <span class="text-gradient">in Pune</span></h2>
+            <div class="featured-grid" id="featuredGrid">
+                <!-- Dynamically populated -->
+            </div>
+
+            <div style="text-align: center; margin-top: 3rem;">
+                <a href="messes.html" class="btn btn-secondary" style="font-size: 1.1rem; padding: 0.75rem 2rem;">View
+                    All Messes</a>
+            </div>
+        </section>
+    </main>
+
+    <footer style="text-align: center; padding: 2rem; border-top: 1px solid var(--glass-border); margin-top: auto;">
+        <p class="text-gradient" style="font-weight: 600;">© 2026 MessMate. Enhancing Campus Life.</p>
+    </footer>
+
+    <!-- App utilities (theme, navbar, card renderer) -->
+    <script src="assets/js/app.js"></script>
+
+    <!-- Firebase modular data loading -->
+    <script type="module">
+        import { getMesses } from './assets/js/data.js';
+        import { submitRating, getRatingsForMess } from './firebase.js';
+
+        const featuredGrid = document.getElementById('featuredGrid');
+        featuredGrid.innerHTML = '<div style="grid-column: 1 / -1; text-align:center; padding:3rem; color: var(--text-secondary);">Loading featured messes...</div>';
+
+        const allMesses = await getMesses();
+        // Show only first 3 messes on homepage for featured section
+        featuredGrid.innerHTML = allMesses.slice(0, 3).map(createMessCardHTML).join('');
+
+        // ⭐ Rating submission handler
+        document.addEventListener('messmate-rating-submit', async (e) => {
+            const { messName, rating } = e.detail;
+            const submitBtn = document.getElementById('ratingSubmitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            const result = await submitRating(messName, rating);
+
+            if (result.success) {
+                const ratings = await getRatingsForMess(messName);
+                const total = ratings.reduce((sum, r) => sum + r.rating, 0);
+                const avg = Math.round((total / ratings.length) * 10) / 10;
+
+                window.updateCardRating(messName, avg, ratings.length);
+                window.closeRatingModal();
+                window.showRatingToast('⭐ Rating submitted successfully!');
+            } else {
+                window.showRatingToast('Failed to submit rating. Try again.', true);
+            }
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Rating';
+        });
+    </script>
+
+    <script>
+        function searchMesses() {
+            const loc = document.getElementById('heroLocation').value;
+            const term = document.getElementById('heroSearch').value;
+            window.location.href = `messes.html?loc=${encodeURIComponent(loc)}&q=${encodeURIComponent(term)}`;
+        }
+    </script>
+</body>
+
+</html>
